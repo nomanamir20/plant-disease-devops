@@ -2,7 +2,11 @@ import base64
 import numpy as np
 import json
 import cv2
-from flask import Flask, request, jsonify
+import time
+import time
+from flask import Flask, request, jsonify, Response
+from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST, Response
+from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
 from flask_cors import CORS
 from tensorflow.keras.models import load_model
 from tensorflow.keras.layers import DepthwiseConv2D
@@ -11,6 +15,48 @@ from gradcam import generate_gradcam
 
 app = Flask(__name__)
 CORS(app)
+
+# ---- Prometheus metrics ----
+REQS = Counter('plant_http_requests_total', 'HTTP requests', ['endpoint', 'status'])
+LAT = Histogram('plant_request_seconds', 'Request latency', ['endpoint'])
+PRED = Counter('plant_predictions_total', 'Predictions by disease', ['disease'])
+REJECTED = Counter('plant_rejected_images_total', 'Rejected uploads', ['reason'])
+
+@app.before_request
+def _start_timer():
+    request._t = time.time()
+
+@app.after_request
+def _record(resp):
+    if request.path != '/metrics':
+        LAT.labels(request.path).observe(time.time() - getattr(request, '_t', time.time()))
+        REQS.labels(request.path, resp.status_code).inc()
+    return resp
+
+@app.route('/metrics')
+def metrics():
+    return Response(generate_latest(), mimetype=CONTENT_TYPE_LATEST)
+
+# ---- Prometheus metrics ----
+REQS = Counter('plant_http_requests_total', 'HTTP requests', ['endpoint', 'status'])
+LAT = Histogram('plant_request_seconds', 'Request latency', ['endpoint'])
+PRED = Counter('plant_predictions_total', 'Predictions by disease', ['disease'])
+REJECTED = Counter('plant_rejected_images_total', 'Rejected uploads', ['reason'])
+
+@app.before_request
+def _start_timer():
+    request._t = time.time()
+
+@app.after_request
+def _record(resp):
+    if request.path != '/metrics':
+        LAT.labels(request.path).observe(time.time() - getattr(request, '_t', time.time()))
+        REQS.labels(request.path, resp.status_code).inc()
+    return resp
+
+@app.route('/metrics')
+def metrics():
+    return Response(generate_latest(), mimetype=CONTENT_TYPE_LATEST)
 
 
 # Compatibility fix: old .h5 files store a 'groups' argument
@@ -67,7 +113,7 @@ def is_leaf_image(img):
     g_channel = img_small[:,:,1].astype(float)
     b_channel = img_small[:,:,2].astype(float)
 
-    # ── Check 1: Channel dominance ───────────────────────────
+    # ?????? Check 1: Channel dominance ?????????????????????????????????????????????????????????????????????????????????
     avg_r = np.mean(r_channel)
     avg_g = np.mean(g_channel)
     avg_b = np.mean(b_channel)
@@ -82,7 +128,7 @@ def is_leaf_image(img):
     if blue_dominance > 0.40 and green_dominance < 0.32:
         return False, "Image appears to be a blue object, not a leaf."
 
-    # ── Check 2: Color depth distribution ────────────────────
+    # ?????? Check 2: Color depth distribution ????????????????????????????????????????????????????????????
     hue_channel = img_hsv[:,:,0].astype(float)
     sat_channel = img_hsv[:,:,1].astype(float)
     val_channel = img_hsv[:,:,2].astype(float)
@@ -96,7 +142,7 @@ def is_leaf_image(img):
     if color_depth < 18:
         return False, "Image has insufficient color depth variation."
 
-    # ── Check 3: Natural leaf color spectrum ─────────────────
+    # ?????? Check 3: Natural leaf color spectrum ???????????????????????????????????????????????????
     green_mask = cv2.inRange(img_hsv,
         np.array([25, 15, 15]),
         np.array([95, 255, 255]))
@@ -124,7 +170,7 @@ def is_leaf_image(img):
     if leaf_color_ratio < 0.18:
         return False, "Image does not contain enough natural leaf colors."
 
-    # ── Check 4: Organic color variance ──────────────────────
+    # ?????? Check 4: Organic color variance ??????????????????????????????????????????????????????????????????
     block_size = 32
     variances  = []
 
@@ -139,7 +185,7 @@ def is_leaf_image(img):
     if std_variance < 200:
         return False, "Image lacks the natural texture variation of a leaf."
 
-    # ── Check 5: Blank/Dark/Overexposed ──────────────────────
+    # ?????? Check 5: Blank/Dark/Overexposed ??????????????????????????????????????????????????????????????????
     img_gray = cv2.cvtColor(img_small, cv2.COLOR_RGB2GRAY)
     mean_brightness = np.mean(img_gray)
 
@@ -156,17 +202,19 @@ def predict():
         data = request.json["image"]
         img  = decode_base64_image(data)
 
-        # ── Validate if image is a leaf ───────────────────────
+        # ?????? Validate if image is a leaf ?????????????????????????????????????????????????????????????????????
         is_valid, reason = is_leaf_image(img)
         if not is_valid:
+            REJECTED.labels('not_a_leaf').inc()
+            REJECTED.labels('not_a_leaf').inc()
             return jsonify({
                 "error"  : "not_a_leaf",
-                "message": "🚫 Invalid image! " + reason +
+                "message": "???? Invalid image! " + reason +
                            " Please upload a clear photo of a "
                            "tomato or potato leaf."
             })
 
-        # ── Run CNN prediction ────────────────────────────────
+        # ?????? Run CNN prediction ????????????????????????????????????????????????????????????????????????????????????????????????
         img_r = cv2.resize(img, (224, 224)) / 255.0
         inp   = np.expand_dims(img_r, axis=0).astype(np.float32)
 
@@ -175,15 +223,19 @@ def predict():
         disease = CLASSES[idx]
         conf    = round(float(preds[idx]) * 100, 1)
 
-        # ── Confidence threshold ──────────────────────────────
+        # ?????? Confidence threshold ??????????????????????????????????????????????????????????????????????????????????????????
         if conf < 55.0:
+            REJECTED.labels('low_confidence').inc()
+            REJECTED.labels('low_confidence').inc()
             return jsonify({
                 "error"     : "low_confidence",
                 "confidence": conf,
-                "message"   : "⚠️ Could not confidently identify. "
+                "message"   : "?????? Could not confidently identify. "
                               "Please upload a clearer leaf photo."
             })
 
+        PRED.labels(disease).inc()
+        PRED.labels(disease).inc()
         heatmap   = generate_gradcam(model, inp, idx)
         treatment = TREATMENTS.get(disease, "No treatment info available.")
 
@@ -208,3 +260,4 @@ def health():
 if __name__ == "__main__":
     print("Starting Flask API on port 5000...")
     app.run(host="0.0.0.0", port=5000, debug=False)
+
