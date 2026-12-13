@@ -1,0 +1,13 @@
+dataset/
+uploads/
+__pycache__/
+*.pyc
+*.pem
+.env
+venv/
+*.log
+*.tfstate*
+.terraform/
+
+api/model/knn_model.pkl
+api/model/svm_model.pkl

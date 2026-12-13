@@ -1,0 +1,211 @@
+/* ===== Global Styles ===== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #1a472a 0%, #2d6a4f 50%, #40916c 100%);
+    min-height: 100vh;
+}
+
+/* ===== Navbar ===== */
+.navbar {
+    background: rgba(0, 0, 0, 0.3) !important;
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    padding: 15px 0;
+}
+
+.navbar-brand {
+    font-size: 1.4rem !important;
+    letter-spacing: 1px;
+}
+
+.nav-link {
+    color: rgba(255,255,255,0.8) !important;
+    font-weight: 500;
+    margin: 0 5px;
+    border-radius: 20px;
+    padding: 6px 15px !important;
+    transition: all 0.3s ease;
+}
+
+.nav-link:hover,
+.nav-link.active {
+    color: white !important;
+    background: rgba(255,255,255,0.2);
+}
+
+/* ===== Cards ===== */
+.card {
+    border: none !important;
+    border-radius: 20px !important;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    transition: transform 0.3s ease;
+}
+
+/* ===== Upload Area ===== */
+.upload-area {
+    border: 3px dashed #40916c;
+    border-radius: 15px;
+    padding: 50px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: #f8f9fa;
+}
+
+.upload-area:hover {
+    border-color: #1b4332;
+    background: #e8f5e9;
+    transform: scale(1.01);
+}
+
+.upload-area.dragover {
+    border-color: #1b4332;
+    background: #d4edda;
+    transform: scale(1.02);
+}
+
+/* ===== Buttons ===== */
+.btn-predict {
+    background: linear-gradient(135deg, #1b4332, #40916c);
+    border: none;
+    padding: 12px 40px;
+    font-size: 18px;
+    border-radius: 50px;
+    color: white;
+    transition: all 0.3s ease;
+    box-shadow: 0 5px 20px rgba(27,67,50,0.4);
+}
+
+.btn-predict:hover {
+    background: linear-gradient(135deg, #40916c, #1b4332);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(27,67,50,0.5);
+    color: white;
+}
+
+/* ===== Progress Bars ===== */
+.progress {
+    border-radius: 50px;
+    background: #e9ecef;
+}
+
+.progress-bar {
+    border-radius: 50px;
+}
+
+/* ===== Badges ===== */
+.badge {
+    font-weight: 500;
+    letter-spacing: 0.5px;
+}
+
+/* ===== Tables ===== */
+.table th {
+    background: #1b4332;
+    color: white;
+    font-weight: 600;
+    border: none;
+}
+
+.table td {
+    vertical-align: middle;
+}
+
+.table-hover tbody tr:hover {
+    background: #e8f5e9;
+}
+
+/* ===== Footer ===== */
+.footer {
+    background: rgba(0,0,0,0.3);
+    color: rgba(255,255,255,0.7);
+    text-align: center;
+    padding: 20px;
+    margin-top: 40px;
+}
+
+/* ===== Loading Overlay ===== */
+.loading-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.7);
+    z-index: 9999;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+}
+
+.loading-overlay.active {
+    display: flex;
+}
+
+.loading-text {
+    color: white;
+    font-size: 1.2rem;
+    margin-top: 20px;
+    font-weight: 600;
+}
+
+/* ===== Image Cards ===== */
+.image-card {
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+}
+
+.image-card img {
+    width: 100%;
+    height: 280px;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+
+.image-card:hover img {
+    transform: scale(1.05);
+}
+
+/* ===== Animations ===== */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.fade-in-up {
+    animation: fadeInUp 0.6s ease forwards;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+}
+
+.pulse {
+    animation: pulse 2s infinite;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 768px) {
+    .upload-area {
+        padding: 30px 20px;
+    }
+    .image-card img {
+        height: 200px;
+    }
+}
