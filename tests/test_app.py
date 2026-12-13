@@ -27,6 +27,7 @@ def driver():
     assert d is not None, "Could not connect to Selenium"
     d.file_detector = LocalFileDetector()
     d.implicitly_wait(5)
+    d.set_page_load_timeout(60)
     yield d
     d.quit()
 
@@ -41,6 +42,8 @@ def upload(driver, path):
 
 def test_home_page_loads(driver):
     driver.get(APP + "/index.php")
+    print("URL:", driver.current_url)
+    print("SOURCE:", driver.page_source[:500])
     assert "Plant Disease Detector" in driver.title
 
 
@@ -71,3 +74,4 @@ def test_non_leaf_is_rejected(driver, tmp_path):
 def test_history_page_loads(driver):
     driver.get(APP + "/history.php")
     assert "Scan History" in driver.find_element(By.TAG_NAME, "body").text
+

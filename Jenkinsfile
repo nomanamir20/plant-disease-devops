@@ -5,6 +5,7 @@ pipeline {
   environment {
     APP_IP  = '13.206.123.230'
     APP_URL = 'http://13.206.123.230'
+    APP_PRIVATE = 'http://172.31.47.166'
   }
   stages {
     stage('Checkout') {
@@ -33,8 +34,8 @@ pipeline {
           docker rm -f selenium || true
           docker network create plantnet || true
           docker run -d --name selenium --network plantnet --shm-size=2g selenium/standalone-chrome:latest
-          sleep 25
-          docker run --rm --network plantnet -v jenkins_home:/var/jenkins_home -w "$WORKSPACE/tests" -e APP_URL="$APP_URL" -e SELENIUM_URL=http://selenium:4444 python:3.11-slim sh -c "pip install -q selenium pytest pillow && pytest -v --junitxml=report.xml"
+          sleep 40
+          docker run --rm --network plantnet -v jenkins_home:/var/jenkins_home -w "$WORKSPACE/tests" -e APP_URL="$APP_PRIVATE" -e SELENIUM_URL=http://selenium:4444 python:3.11-slim sh -c "pip install -q selenium pytest pillow && pytest -v -s --junitxml=report.xml"
         '''
       }
     }
@@ -46,3 +47,4 @@ pipeline {
     }
   }
 }
+
