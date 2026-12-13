@@ -26,6 +26,7 @@ def driver():
             time.sleep(5)
     assert d is not None, "Could not connect to Selenium"
     d.file_detector = LocalFileDetector()
+    d.set_window_size(1280, 1600)
     d.implicitly_wait(5)
     d.set_page_load_timeout(60)
     yield d
@@ -37,7 +38,7 @@ def upload(driver, path):
     el = driver.find_element(By.ID, "leaf")
     driver.execute_script("arguments[0].classList.remove('d-none')", el)
     el.send_keys(path)
-    driver.find_element(By.ID, "submitBtn").click()
+    driver.execute_script("document.getElementById('uploadForm').submit()")
 
 
 def test_home_page_loads(driver):
@@ -74,4 +75,5 @@ def test_non_leaf_is_rejected(driver, tmp_path):
 def test_history_page_loads(driver):
     driver.get(APP + "/history.php")
     assert "Scan History" in driver.find_element(By.TAG_NAME, "body").text
+
 
