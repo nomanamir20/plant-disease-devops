@@ -1,0 +1,48 @@
+pipeline {
+  agent any
+  options { timestamps(); timeout(time: 45, unit: 'MINUTES') }
+  triggers { pollSCM('H/5 * * * *') }
+  environment {
+    APP_IP  = '13.206.123.230'
+    APP_URL = 'http://13.206.123.230'
+  }
+  stages {
+    stage('Checkout') {
+      steps { checkout scm }
+    }
+    stage('Security Scan - Trivy') {
+      steps {
+        sh """docker run --rm -v jenkins_home:/var/jenkins_home -v trivy-cache:/root/.cache aquasec/trivy:latest fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --exit-code 0 ${WORKSPACE}"""
+      }
+    }
+    stage('Build and Deploy') {
+      steps {
+        sshagent(['app-ssh']) {
+          sh """ssh -o StrictHostKeyChecking=no ubuntu@${APP_IP} 'cd ~/plant-disease-devops && git pull origin main && docker compose up -d --build'"""
+        }
+      }
+    }
+    stage('Wait for App') {
+      steps {
+        sh 'for i in $(seq 1 30); do curl -sf http://$APP_IP/ > /dev/null && exit 0; sleep 10; done; exit 1'
+      }
+    }
+    stage('Selenium Tests') {
+      steps {
+        sh '''
+          docker rm -f selenium || true
+          docker network create plantnet || true
+          docker run -d --name selenium --network plantnet --shm-size=2g selenium/standalone-chrome:latest
+          sleep 25
+          docker run --rm --network plantnet -v jenkins_home:/var/jenkins_home -w "$WORKSPACE/tests" -e APP_URL="$APP_URL" -e SELENIUM_URL=http://selenium:4444 python:3.11-slim sh -c "pip install -q selenium pytest pillow && pytest -v --junitxml=report.xml"
+        '''
+      }
+    }
+  }
+  post {
+    always {
+      sh 'docker rm -f selenium || true; docker network rm plantnet || true'
+      junit allowEmptyResults: true, testResults: 'tests/report.xml'
+    }
+  }
+}
