@@ -19,7 +19,7 @@ pipeline {
     stage('Build and Deploy') {
       steps {
         sshagent(['app-ssh']) {
-          sh """ssh -o StrictHostKeyChecking=no ubuntu@${APP_IP} 'cd ~/plant-disease-devops && git pull origin main && docker compose up -d --build'"""
+          sh """ssh -o StrictHostKeyChecking=no ubuntu@${APP_IP} 'cd ~/plant-disease-devops && git pull origin main && docker compose up -d --build && for i in \$(seq 1 40); do curl -sf localhost:5000/health && exit 0; sleep 5; done; docker compose logs api --tail 40; exit 1'"""
         }
       }
     }
@@ -47,5 +47,6 @@ pipeline {
     }
   }
 }
+
 
 
