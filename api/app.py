@@ -3,9 +3,7 @@ import numpy as np
 import json
 import cv2
 import time
-import time
 from flask import Flask, request, jsonify, Response
-from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST, Response
 from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
 from flask_cors import CORS
 from tensorflow.keras.models import load_model
@@ -15,27 +13,6 @@ from gradcam import generate_gradcam
 
 app = Flask(__name__)
 CORS(app)
-
-# ---- Prometheus metrics ----
-REQS = Counter('plant_http_requests_total', 'HTTP requests', ['endpoint', 'status'])
-LAT = Histogram('plant_request_seconds', 'Request latency', ['endpoint'])
-PRED = Counter('plant_predictions_total', 'Predictions by disease', ['disease'])
-REJECTED = Counter('plant_rejected_images_total', 'Rejected uploads', ['reason'])
-
-@app.before_request
-def _start_timer():
-    request._t = time.time()
-
-@app.after_request
-def _record(resp):
-    if request.path != '/metrics':
-        LAT.labels(request.path).observe(time.time() - getattr(request, '_t', time.time()))
-        REQS.labels(request.path, resp.status_code).inc()
-    return resp
-
-@app.route('/metrics')
-def metrics():
-    return Response(generate_latest(), mimetype=CONTENT_TYPE_LATEST)
 
 # ---- Prometheus metrics ----
 REQS = Counter('plant_http_requests_total', 'HTTP requests', ['endpoint', 'status'])
@@ -206,7 +183,6 @@ def predict():
         is_valid, reason = is_leaf_image(img)
         if not is_valid:
             REJECTED.labels('not_a_leaf').inc()
-            REJECTED.labels('not_a_leaf').inc()
             return jsonify({
                 "error"  : "not_a_leaf",
                 "message": "???? Invalid image! " + reason +
@@ -226,7 +202,6 @@ def predict():
         # ?????? Confidence threshold ??????????????????????????????????????????????????????????????????????????????????????????
         if conf < 55.0:
             REJECTED.labels('low_confidence').inc()
-            REJECTED.labels('low_confidence').inc()
             return jsonify({
                 "error"     : "low_confidence",
                 "confidence": conf,
@@ -234,7 +209,6 @@ def predict():
                               "Please upload a clearer leaf photo."
             })
 
-        PRED.labels(disease).inc()
         PRED.labels(disease).inc()
         heatmap   = generate_gradcam(model, inp, idx)
         treatment = TREATMENTS.get(disease, "No treatment info available.")
@@ -260,4 +234,3 @@ def health():
 if __name__ == "__main__":
     print("Starting Flask API on port 5000...")
     app.run(host="0.0.0.0", port=5000, debug=False)
-
