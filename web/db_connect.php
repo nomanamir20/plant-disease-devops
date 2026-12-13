@@ -1,18 +1,13 @@
 <?php
-// Database configuration
-$host     = '127.0.0.1';
-$username = 'root';
-$password = '';
-$database = 'plant_db';
+$host     = getenv('DB_HOST') ?: 'db';
+$username = getenv('DB_USER') ?: 'root';
+$password = getenv('DB_PASSWORD') ?: '';
+$database = getenv('DB_NAME') ?: 'plant_db';
+$port     = (int)(getenv('DB_PORT') ?: 3306);
 
-// Create connection with port
-$conn = mysqli_connect($host, $username, $password, $database, $port =3306);
-
-// Check connection
+$conn = mysqli_connect($host, $username, $password, $database, $port);
 if (!$conn) {
     die('Database connection failed: ' . mysqli_connect_error());
 }
-
-// Set charset
 mysqli_set_charset($conn, 'utf8');
 ?>

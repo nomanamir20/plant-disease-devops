@@ -1,0 +1,10 @@
+CREATE DATABASE IF NOT EXISTS plant_db;
+USE plant_db;
+CREATE TABLE IF NOT EXISTS predictions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    image_name VARCHAR(255) NOT NULL,
+    disease VARCHAR(100) NOT NULL,
+    confidence DECIMAL(5,2) NOT NULL,
+    treatment TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
