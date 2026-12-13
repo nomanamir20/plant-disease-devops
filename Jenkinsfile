@@ -3,8 +3,8 @@ pipeline {
   options { timestamps(); timeout(time: 45, unit: 'MINUTES') }
   triggers { pollSCM('H/5 * * * *') }
   environment {
-    APP_IP  = '13.206.123.230'
-    APP_URL = 'http://13.206.123.230'
+    APP_IP  = '13.233.93.127'
+    APP_URL = 'http://13.233.93.127'
     APP_PRIVATE = 'http://172.31.47.166'
   }
   stages {
