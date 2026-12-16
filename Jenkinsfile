@@ -16,10 +16,10 @@ pipeline {
         sh """docker run --rm -v jenkins_home:/var/jenkins_home -v trivy-cache:/root/.cache aquasec/trivy:latest fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --exit-code 0 ${WORKSPACE}"""
       }
     }
-    stage('Build and Deploy') {
+    stage('Build, Trivy Image Gate, Deploy') {
       steps {
         sshagent(['app-ssh']) {
-          sh """ssh -o StrictHostKeyChecking=no ubuntu@${APP_IP} 'cd ~/plant-disease-devops && git pull origin main && docker compose up -d --build && for i in \$(seq 1 40); do curl -sf localhost:5000/health && exit 0; sleep 5; done; docker compose logs api --tail 40; exit 1'"""
+          sh """ssh -o StrictHostKeyChecking=no ubuntu@${APP_IP} 'cd ~/plant-disease-devops && git pull origin main && docker compose build && for i in \$(docker compose config --images | grep -v mysql); do docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache aquasec/trivy:latest image --severity CRITICAL --ignore-unfixed --exit-code 1 --quiet \$i || exit 1; done && docker compose up -d && for i in \$(seq 1 40); do curl -sf localhost:5000/health && exit 0; sleep 5; done; docker compose logs api --tail 40; exit 1'"""
         }
       }
     }
