@@ -3,5 +3,6 @@ flask-cors==4.0.0
 tensorflow-cpu==2.13.0
 numpy==1.24.3
 opencv-python-headless==4.8.0.76
-Pillow==10.3.0
+Pillow>=13.0.0,<14
 prometheus-client==0.20.0
+wheel>=0.46.2
