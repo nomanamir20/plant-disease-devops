@@ -1,0 +1,58 @@
+---
+- name: Baseline checks on all servers
+  hosts: all
+  tasks:
+    - name: Ping
+      ansible.builtin.ping:
+
+    - name: Get Docker version
+      ansible.builtin.command: docker --version
+      register: dv
+      changed_when: false
+
+    - name: Show Docker version
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: {{ dv.stdout }}"
+
+    - name: Ensure Docker service is enabled and running
+      become: true
+      ansible.builtin.systemd:
+        name: docker
+        enabled: true
+        state: started
+
+- name: Node exporter on app and jenkins servers
+  hosts: app:jenkins
+  tasks:
+    - name: Check if node-exporter container exists
+      ansible.builtin.command: docker inspect node-exporter
+      register: ne
+      failed_when: false
+      changed_when: false
+
+    - name: Create node-exporter container if missing
+      ansible.builtin.command: >
+        docker run -d --name node-exporter --restart unless-stopped
+        --net host --pid host -v /:/host:ro,rslave
+        prom/node-exporter --path.rootfs=/host
+      when: ne.rc != 0
+
+- name: Update application code on the app server
+  hosts: app
+  tasks:
+    - name: Pull latest code from GitHub
+      ansible.builtin.command: git pull
+      args:
+        chdir: /home/ubuntu/plant-disease-devops
+      register: gp
+      changed_when: "'Already up to date' not in gp.stdout"
+
+    - name: Show Kubernetes pods
+      become: true
+      ansible.builtin.command: k3s kubectl get pods -n plant
+      register: pods
+      changed_when: false
+
+    - name: Print pods
+      ansible.builtin.debug:
+        var: pods.stdout_lines
