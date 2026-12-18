@@ -6,6 +6,7 @@ pipeline {
     APP_IP  = '13.206.235.46'
     APP_URL = 'http://13.206.235.46'
     APP_PRIVATE = 'http://172.31.47.166'
+    SONAR_URL = 'http://172.31.47.166:9000'
   }
   stages {
     stage('Checkout') {
@@ -14,6 +15,13 @@ pipeline {
     stage('Security Scan - Trivy') {
       steps {
         sh """docker run --rm -v jenkins_home:/var/jenkins_home -v trivy-cache:/root/.cache aquasec/trivy:latest fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --exit-code 0 ${WORKSPACE}"""
+      }
+    }
+    stage('SonarQube Analysis') {
+      steps {
+        withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
+          sh '''docker run --rm -v jenkins_home:/var/jenkins_home -w "$WORKSPACE" -e SONAR_HOST_URL="$SONAR_URL" -e SONAR_TOKEN="$SONAR_TOKEN" sonarsource/sonar-scanner-cli:latest -Dsonar.working.directory=/tmp/scannerwork'''
+        }
       }
     }
     stage('Build, Trivy Image Gate, Deploy') {
@@ -47,6 +55,7 @@ pipeline {
     }
   }
 }
+
 
 
 
