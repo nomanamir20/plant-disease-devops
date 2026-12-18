@@ -8,7 +8,7 @@ terraform {
 }
 
 variable "app_ip" {
-  default = "3.110.212.73"
+  default = "13.206.235.46"
 }
 
 variable "key_path" {
